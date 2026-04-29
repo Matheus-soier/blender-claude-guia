@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Conectar Claude no Blender — Guia passo a passo · @eusoier</title>
+<meta name="description" content="Guia oficial passo a passo para conectar o Claude no Blender. Debug de cena, scripts custom em Python e mudanças em massa por linguagem natural." />
+
+<meta property="og:title" content="Conectar Claude no Blender — Guia passo a passo" />
+<meta property="og:description" content="Como ativar o conector oficial do Claude no Blender. Setup em 3 passos + 4 prompts prontos pra usar." />
+<meta property="og:type" content="article" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --muted: #8a8a8a;
+    --line: #1a1a1a;
+    --line-strong: #2a2a2a;
+    --accent: #fff;
+    --code-bg: #0a0a0a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body { padding: 0; }
+
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 64px 24px 120px;
+  }
+
+  header.top {
+    padding-bottom: 48px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 48px;
+  }
+
+  .kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Sora', sans-serif;
+    font-weight: 800;
+    font-size: clamp(36px, 6vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 24px;
+  }
+
+  .lede {
+    font-size: 19px;
+    color: #ddd;
+    max-width: 620px;
+    margin-bottom: 32px;
+  }
+
+  .author {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .author a {
+    color: var(--fg);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .author a:hover { border-color: var(--fg); }
+
+  h2 {
+    font-family: 'Sora', sans-serif;
+    font-weight: 700;
+    font-size: 28px;
+    letter-spacing: -0.01em;
+    margin: 64px 0 20px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+
+  h2:first-of-type { border-top: none; padding-top: 0; }
+
+  h3 {
+    font-family: 'Sora', sans-serif;
+    font-weight: 600;
+    font-size: 20px;
+    margin: 36px 0 12px;
+  }
+
+  p { margin-bottom: 16px; }
+
+  ul, ol { margin: 12px 0 20px 24px; }
+  li { margin-bottom: 8px; }
+
+  a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+  a:hover { background: var(--fg); color: var(--bg); padding: 0 2px; }
+
+  .step {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 28px;
+    margin: 24px 0;
+    background: #050505;
+  }
+
+  .step .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .step h3 { margin-top: 0; margin-bottom: 16px; }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.92em;
+    background: var(--code-bg);
+    border: 1px solid var(--line-strong);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .prompt {
+    background: var(--code-bg);
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--fg);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 16px 0 28px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #e0e0e0;
+    white-space: pre-wrap;
+  }
+
+  .prompt-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin: 24px 0 8px;
+  }
+
+  .faq-item {
+    border-bottom: 1px solid var(--line);
+    padding: 20px 0;
+  }
+
+  .faq-item:last-child { border-bottom: none; }
+
+  .faq-q {
+    font-family: 'Sora', sans-serif;
+    font-weight: 600;
+    font-size: 17px;
+    margin-bottom: 8px;
+  }
+
+  .faq-a { color: #ccc; font-size: 16px; }
+
+  .cta {
+    margin-top: 80px;
+    padding: 40px;
+    border: 1px solid var(--fg);
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .cta h2 {
+    border: none;
+    padding: 0;
+    margin: 0 0 12px;
+    font-size: 24px;
+  }
+
+  .cta p { color: #ccc; margin-bottom: 24px; }
+
+  .btn {
+    display: inline-block;
+    background: var(--fg);
+    color: var(--bg);
+    padding: 14px 28px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .btn:hover { background: #ddd; padding: 14px 28px; }
+
+  footer {
+    margin-top: 80px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  footer a { color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 40px 20px 80px; }
+    h1 { font-size: 36px; }
+    .step, .cta { padding: 24px; }
+    .prompt { padding: 16px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="kicker">Guia · Claude × Blender · Abril 2026</div>
+    <h1>Como conectar o Claude direto no Blender</h1>
+    <p class="lede">A Anthropic liberou o conector oficial. Você fala, ele opera o Blender por você. Setup em 3 passos, mais 4 prompts prontos pra começar hoje.</p>
+    <div class="author">por <a href="https://instagram.com/eusoier" target="_blank" rel="noopener">@eusoier</a> · IA aplicada a tráfego e growth</div>
+  </header>
+
+  <h2>O que esse conector faz</h2>
+  <p>O Blender connector dá ao Claude acesso à sua cena aberta no Blender, via Python API. Com ele plugado, você consegue pedir pra Claude:</p>
+  <ul>
+    <li>Ler e explicar setup de Geometry Nodes ou modificadores complexos</li>
+    <li>Aplicar mudanças em massa em vários objetos da cena</li>
+    <li>Limpar dados não utilizados no arquivo</li>
+    <li>Escrever scripts em Python que adicionam ferramentas novas dentro da interface do Blender</li>
+  </ul>
+  <p>Foi desenvolvido pelos próprios devs do Blender e lançado como parte do <strong>Claude for Creative Work</strong>.</p>
+
+  <h2>Pré-requisitos</h2>
+  <ul>
+    <li><strong>Claude Desktop</strong> instalado — funciona em qualquer plano, inclusive o Free</li>
+    <li><strong>Blender 4.2 ou superior</strong> — gratuito em <a href="https://www.blender.org/download/" target="_blank" rel="noopener">blender.org/download</a></li>
+  </ul>
+  <p style="color:var(--muted); font-size: 15px;">Importante: o conector exige Blender e Claude rodando na mesma máquina. Não funciona no Claude pelo navegador.</p>
+
+  <h2>Setup em 3 passos</h2>
+
+  <div class="step">
+    <div class="num">Passo 01</div>
+    <h3>Adicionar o conector no Claude Desktop</h3>
+    <p>Abra o Claude Desktop. Vá em <code>Customize</code> &gt; <code>Connectors</code>, busque por <strong>Blender</strong> e clique em <code>Add</code>.</p>
+  </div>
+
+  <div class="step">
+    <div class="num">Passo 02</div>
+    <h3>Instalar o add-on dentro do Blender</h3>
+    <p>Abra a página do Blender MCP Server no navegador, lado a lado com o Blender aberto.</p>
+    <ol>
+      <li>Arraste o link de instalação da página direto pra dentro da janela do Blender. Ele vai pedir pra adicionar o repositório de extensões — autorize.</li>
+      <li>Arraste o mesmo link uma segunda vez. Isso instala o add-on de fato.</li>
+      <li>O Blender vai te avisar na barra de status sempre que houver atualização do add-on.</li>
+    </ol>
+  </div>
+
+  <div class="step">
+    <div class="num">Passo 03</div>
+    <h3>Iniciar a conexão (faça toda vez que for trabalhar)</h3>
+    <ol>
+      <li>Abra seu projeto no Blender</li>
+      <li>No 3D Viewport, aperte <code>N</code> pra abrir a sidebar</li>
+      <li>Vá na aba <strong>BlenderMCP</strong> e clique em <code>Connect to Claude</code></li>
+      <li>No Claude Desktop, as ferramentas do Blender aparecem no ícone de conector dentro do chat</li>
+    </ol>
+  </div>
+
+  <h2>4 prompts pra começar agora</h2>
+  <p>Depois de conectado, você fala em português ou inglês — Claude entende e executa via Python API do Blender. Esses 4 prompts cobrem os usos mais comuns que valem o investimento de aprender o fluxo:</p>
+
+  <div class="prompt-label">01 · Limpar nomes da cena</div>
+  <div class="prompt">Olhe a cena aberta e renomeie os data blocks de forma que cada nome reflita o que o objeto realmente contém. Marque qualquer nome enganoso, como uma collection chamada "rocks" que só tem mesh de pedrinhas pequenas.</div>
+
+  <div class="prompt-label">02 · Entender um setup que você não construiu</div>
+  <div class="prompt">Analise o modificador de Geometry Nodes do objeto ativo. Explique o que cada node group faz, na ordem em que o dado flui, e escreva suas anotações como frame labels dentro do node editor — assim a explicação fica salva no arquivo.</div>
+
+  <div class="prompt-label">03 · Mapear dependências antes de mexer</div>
+  <div class="prompt">Liste tudo neste arquivo que usa o material "Glass_Tinted", incluindo objects, node groups e setups de Geometry Nodes. Me diga o que quebraria se eu removesse esse material agora.</div>
+
+  <div class="prompt-label">04 · Achar o que está pesando no render</div>
+  <div class="prompt">Pra cada mesh da cena, reporte a quantidade de polígonos junto com o tamanho que ela aparece no render final da câmera ativa. Ordene por contagem de polígonos e marque qualquer objeto que seja pesado mas pequeno na tela.</div>
+
+  <h2>FAQ</h2>
+
+  <div class="faq-item">
+    <div class="faq-q">Funciona no Claude pelo navegador?</div>
+    <div class="faq-a">Não. O conector precisa que Blender e Claude estejam rodando na mesma máquina, então só funciona via Claude Desktop.</div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">O Claude edita meu arquivo .blend direto no disco?</div>
+    <div class="faq-a">Não. Ele opera na cena aberta, via Python API. As mudanças aplicam na sessão ativa e só vão pro disco quando você salvar normalmente dentro do Blender.</div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">Preciso saber Python?</div>
+    <div class="faq-a">Não. Você descreve o que quer e o Claude escreve e roda o Python por você. Pode pedir pra ele te mostrar o código antes de executar, se quiser revisar ou aprender.</div>
+  </div>
+
+  <div class="faq-item">
+    <div class="faq-q">Funciona com outros clientes além do Claude Desktop?</div>
+    <div class="faq-a">Sim. O conector é construído sobre o Model Context Protocol (MCP) e funciona com qualquer cliente MCP, incluindo Claude Code. Pra setup fora do Desktop, consulte a documentação do servidor MCP do Blender.</div>
+  </div>
+
+  <div class="cta">
+    <h2>Quer mais drops como esse?</h2>
+    <p>Toda semana eu testo as ferramentas novas de IA e mando o passo a passo. Sem ruído, sem hype.</p>
+    <a class="btn" href="https://instagram.com/eusoier" target="_blank" rel="noopener">Seguir @eusoier</a>
+  </div>
+
+  <footer>
+    Fonte oficial: <a href="https://claude.com/resources/tutorials/using-the-blender-connector-in-claude" target="_blank" rel="noopener">claude.com/resources/tutorials/using-the-blender-connector-in-claude</a><br>
+    Guia compilado por @eusoier · Atualizado em abril 2026
+  </footer>
+
+</div>
+
+</body>
+</html>
